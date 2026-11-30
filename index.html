@@ -967,7 +967,7 @@ else{document.getElementById('fuelPanel').style.display='none';const next=camera
 /* ===== OYUNCU PROFİLİ VE OTOMATİK YEREL KAYIT ===== */
 const LOCAL_SAVE_KEY='koy-hayati-3d-player-save-v1';
 const accountStyle=document.createElement('style');
-accountStyle.textContent=\`
+accountStyle.textContent=`
 #accountButton{position:fixed;right:18px;top:66px;z-index:35;background:#20372a;color:#fff;border:1px solid #d2a65b;padding:9px 13px;font-size:13px}
 #accountPanel{position:fixed;inset:0;display:none;place-items:center;background:#07140dcc;z-index:60;color:#fff;text-shadow:none}
 #accountPanel .accountBox{width:min(440px,92vw);background:#20372a;border:2px solid #b99a61;border-radius:18px;padding:24px;box-shadow:0 20px 70px #0009}
@@ -975,14 +975,14 @@ accountStyle.textContent=\`
 #accountPanel input{display:block;width:100%;padding:12px;margin:9px 0;border-radius:8px;border:1px solid #b99a61;background:#101c15;color:white;font-size:15px}
 #accountPanel button{font-size:13px;padding:11px}
 #accountStatus{font-size:13px;line-height:1.5;min-height:38px;color:#e7dfc8;margin-top:10px}
-\`;
+`;
 document.head.appendChild(accountStyle);
 const accountButton=document.createElement('button');
 accountButton.id='accountButton';accountButton.textContent='👤 Oyuncu Kaydı';
 document.body.appendChild(accountButton);
 const accountPanel=document.createElement('div');
 accountPanel.id='accountPanel';
-accountPanel.innerHTML=\`<div class="accountBox">
+accountPanel.innerHTML=`<div class="accountBox">
 <h2>👤 Oyuncu Profili</h2>
 <p style="font-size:13px;line-height:1.5">İlerlemen bu tarayıcıya otomatik kaydedilir. Sunucu, üyelik, e-posta veya kurulum gerekmez.</p>
 <input id="localPlayerName" maxlength="24" placeholder="Oyuncu adın">
@@ -993,7 +993,7 @@ accountPanel.innerHTML=\`<div class="accountBox">
 <input id="localImport" type="file" accept=".json,application/json">
 <p id="accountStatus">Kayıt hazırlanıyor…</p>
 <div style="display:flex;justify-content:flex-end"><button id="accountClose">Kapat</button></div>
-</div>\`;
+</div>`;
 document.body.appendChild(accountPanel);
 const accountStatus=document.getElementById('accountStatus');
 let localPlayerName=localStorage.getItem('koy-hayati-player-name')||'Çiftçi';
