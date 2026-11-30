@@ -967,7 +967,7 @@ else{document.getElementById('fuelPanel').style.display='none';const next=camera
 
 /* ===== OYUNCU HESABI VE BULUT KAYDI (Supabase) ===== */
 const accountStyle=document.createElement('style');
-accountStyle.textContent=\`
+accountStyle.textContent=`
 #accountButton{position:fixed;right:18px;top:66px;z-index:35;background:#20372a;color:#fff;border:1px solid #d2a65b;padding:9px 13px;font-size:13px}
 #accountPanel{position:fixed;inset:0;display:none;place-items:center;background:#07140dcc;z-index:60;color:#fff;text-shadow:none}
 #accountPanel .accountBox{width:min(440px,92vw);background:#20372a;border:2px solid #b99a61;border-radius:18px;padding:24px;box-shadow:0 20px 70px #0009}
@@ -976,14 +976,14 @@ accountStyle.textContent=\`
 #accountPanel .accountActions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
 #accountPanel button{font-size:13px;padding:11px}
 #accountStatus{font-size:13px;line-height:1.5;min-height:38px;color:#e7dfc8;margin-top:10px}
-\`;
+`;
 document.head.appendChild(accountStyle);
 const accountButton=document.createElement('button');
 accountButton.id='accountButton';accountButton.textContent='👤 Hesap / Bulut Kaydı';
 document.body.appendChild(accountButton);
 const accountPanel=document.createElement('div');
 accountPanel.id='accountPanel';
-accountPanel.innerHTML=\`<div class="accountBox">
+accountPanel.innerHTML=`<div class="accountBox">
 <h2>👤 Oyuncu Hesabı</h2>
 <p style="font-size:13px;line-height:1.5">Hesabınla giriş yapınca oyun ilerlemen internet üzerinden kaydedilir. Başka cihazda aynı e-posta ve şifreyle devam edebilirsin.</p>
 <input id="accountEmail" type="email" autocomplete="email" placeholder="E-posta adresin">
@@ -994,7 +994,7 @@ accountPanel.innerHTML=\`<div class="accountBox">
 </div>
 <p id="accountStatus">Hesap servisi hazırlanıyor…</p>
 <div style="display:flex;justify-content:flex-end;gap:8px"><button id="accountGuest" style="background:#64735d;color:white">Misafir devam et</button><button id="accountClose">Kapat</button></div>
-</div>\`;
+</div>`;
 document.body.appendChild(accountPanel);
 const accountStatus=document.getElementById('accountStatus');
 let cloudClient=null,cloudUser=null,cloudSaveClock=0,cloudSaveBusy=false;
