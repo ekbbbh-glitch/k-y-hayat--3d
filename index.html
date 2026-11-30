@@ -98,7 +98,6 @@ window.addEventListener('error',e=>{if(e.target&&e.target.id==='gameModule'){con
 <button id="buyPickup">🛻 Pikap satın al · 2.500 TL</button><button id="buyJcb">🚜 JCB satın al · 6.000 TL</button>
 <button id="buyCombine">🌾 Biçerdöver satın al · 12.000 TL</button><button id="closeVillage">Kapat</button>
 </div><small>Kontroller: E etkileşim · O hava durumunu değiştir · K uyu · J süt sağ · G yumurta topla · H ürün sat</small></div></div>
-<script src="./supabase-config.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script type="module" id="gameModule">
 let THREE;
@@ -965,54 +964,53 @@ const steer=(keys.KeyA?1:0)-(keys.KeyD?1:0);const throttle=active.userData.fuel>
 }}
 else{document.getElementById('fuelPanel').style.display='none';const next=camera.position.clone().addScaledVector(move,speed);if(!blocked(next.x,next.z,.38)){camera.position.x=next.x;camera.position.z=next.z}camera.position.y=1.7;camera.position.x=Math.max(-205,Math.min(205,camera.position.x));camera.position.z=Math.max(-205,Math.min(205,camera.position.z));if(move.lengthSq()===0&&!nearHouseDoor&&!nearGarageDoor)hint.textContent='WASD ile yürü · E ile araçlara bin'}}
 
-/* ===== OYUNCU HESABI VE BULUT KAYDI (Supabase) ===== */
+/* ===== OYUNCU PROFİLİ VE OTOMATİK YEREL KAYIT ===== */
+const LOCAL_SAVE_KEY='koy-hayati-3d-player-save-v1';
 const accountStyle=document.createElement('style');
-accountStyle.textContent=`
+accountStyle.textContent=\`
 #accountButton{position:fixed;right:18px;top:66px;z-index:35;background:#20372a;color:#fff;border:1px solid #d2a65b;padding:9px 13px;font-size:13px}
 #accountPanel{position:fixed;inset:0;display:none;place-items:center;background:#07140dcc;z-index:60;color:#fff;text-shadow:none}
 #accountPanel .accountBox{width:min(440px,92vw);background:#20372a;border:2px solid #b99a61;border-radius:18px;padding:24px;box-shadow:0 20px 70px #0009}
 #accountPanel h2{color:#f2d28b;margin:0 0 10px}
 #accountPanel input{display:block;width:100%;padding:12px;margin:9px 0;border-radius:8px;border:1px solid #b99a61;background:#101c15;color:white;font-size:15px}
-#accountPanel .accountActions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
 #accountPanel button{font-size:13px;padding:11px}
 #accountStatus{font-size:13px;line-height:1.5;min-height:38px;color:#e7dfc8;margin-top:10px}
-`;
+\`;
 document.head.appendChild(accountStyle);
 const accountButton=document.createElement('button');
-accountButton.id='accountButton';accountButton.textContent='👤 Hesap / Bulut Kaydı';
+accountButton.id='accountButton';accountButton.textContent='👤 Oyuncu Kaydı';
 document.body.appendChild(accountButton);
 const accountPanel=document.createElement('div');
 accountPanel.id='accountPanel';
-accountPanel.innerHTML=`<div class="accountBox">
-<h2>👤 Oyuncu Hesabı</h2>
-<p style="font-size:13px;line-height:1.5">Hesabınla giriş yapınca oyun ilerlemen internet üzerinden kaydedilir. Başka cihazda aynı e-posta ve şifreyle devam edebilirsin.</p>
-<input id="accountEmail" type="email" autocomplete="email" placeholder="E-posta adresin">
-<input id="accountPassword" type="password" autocomplete="current-password" placeholder="Şifre (en az 6 karakter)">
-<div class="accountActions">
-<button id="accountLogin">Giriş yap</button><button id="accountSignup">Hesap oluştur</button>
-<button id="accountSave">Şimdi kaydet</button><button id="accountLogout">Çıkış yap</button>
-</div>
-<p id="accountStatus">Hesap servisi hazırlanıyor…</p>
-<div style="display:flex;justify-content:flex-end;gap:8px"><button id="accountGuest" style="background:#64735d;color:white">Misafir devam et</button><button id="accountClose">Kapat</button></div>
-</div>`;
+accountPanel.innerHTML=\`<div class="accountBox">
+<h2>👤 Oyuncu Profili</h2>
+<p style="font-size:13px;line-height:1.5">İlerlemen bu tarayıcıya otomatik kaydedilir. Sunucu, üyelik, e-posta veya kurulum gerekmez.</p>
+<input id="localPlayerName" maxlength="24" placeholder="Oyuncu adın">
+<button id="localNameSave">Oyuncu adını kaydet</button>
+<button id="localSaveNow">Şimdi kaydet</button>
+<button id="localExport">Kaydımı dosya olarak indir</button>
+<label style="display:block;margin-top:12px;font-size:12px">Başka tarayıcıdan kayıt aktarmak için dosyanı seç:</label>
+<input id="localImport" type="file" accept=".json,application/json">
+<p id="accountStatus">Kayıt hazırlanıyor…</p>
+<div style="display:flex;justify-content:flex-end"><button id="accountClose">Kapat</button></div>
+</div>\`;
 document.body.appendChild(accountPanel);
 const accountStatus=document.getElementById('accountStatus');
-let cloudClient=null,cloudUser=null,cloudSaveClock=0,cloudSaveBusy=false;
+let localPlayerName=localStorage.getItem('koy-hayati-player-name')||'Çiftçi';
 function accountMessage(message){accountStatus.textContent=message}
 function collectPlayerSave(){
  return {
-  version:1,savedAt:new Date().toISOString(),
+  version:1,savedAt:new Date().toISOString(),playerName:localPlayerName,
   money,eggStock,milkStock,weatherMode,dayClock,lightsOn,selectedJob,selectedFeedSlot,
   player:{x:camera.position.x,y:camera.position.y,z:camera.position.z,yaw,pitch},
   vehicles:vehicles.map((v,i)=>({i,type:v.userData.type,x:v.position.x,z:v.position.z,yaw:v.rotation.y,fuel:v.userData.fuel})),
   chickens:chickens.map((a,i)=>({i,x:a.mesh.position.x,z:a.mesh.position.z,hungry:a.hungry,hungerLeft:a.hungerLeft})),
   cows:cows.map((a,i)=>({i,x:a.mesh.position.x,z:a.mesh.position.z,hungry:a.hungry,hungerLeft:a.hungerLeft})),
-  crops:crops.map((c,i)=>({i,harvested:!!c.harvested})),
-  vehicleOwned:vehicles.map(v=>({type:v.userData.type,owned:v.userData.owned!==false}))
+  crops:crops.map((c,i)=>({i,harvested:!!c.harvested}))
  };
 }
 function applyPlayerSave(data){
- if(!data||data.version!==1)return;
+ if(!data||data.version!==1)return false;
  if(Number.isFinite(data.money))money=data.money;
  if(Number.isFinite(data.eggStock))eggStock=data.eggStock;
  if(Number.isFinite(data.milkStock))milkStock=data.milkStock;
@@ -1025,69 +1023,54 @@ function applyPlayerSave(data){
  if(Array.isArray(data.crops))for(const saved of data.crops){const c=crops[saved.i];if(!c)continue;c.harvested=!!saved.harvested;if(c.harvested&&c.mesh)scene.remove(c.mesh)}
  if(data.selectedJob==='farm'||data.selectedJob==='build'){selectedJob=data.selectedJob;jobFarm.classList.toggle('active',selectedJob==='farm');jobBuild.classList.toggle('active',selectedJob==='build');setInventoryForJob()}
  if(Number.isFinite(data.selectedFeedSlot))selectFeedSlot(data.selectedFeedSlot);
+ if(typeof data.playerName==='string'&&data.playerName.trim())localPlayerName=data.playerName.slice(0,24);
  updateMoney();
+ return true;
 }
-async function savePlayerToCloud(){
- if(!cloudClient||!cloudUser||cloudSaveBusy)return;
- cloudSaveBusy=true;
+function savePlayerLocally(showMessage=false){
  try{
-  const payload={user_id:cloudUser.id,save_data:collectPlayerSave(),updated_at:new Date().toISOString()};
-  const {error}=await cloudClient.from('player_saves').upsert(payload,{onConflict:'user_id'});
-  if(error)throw error;
-  accountMessage('Bulut kaydı güncellendi · '+new Date().toLocaleTimeString('tr-TR'));
- }catch(error){accountMessage('Kayıt hatası: '+(error.message||error))}
- finally{cloudSaveBusy=false}
+  localStorage.setItem(LOCAL_SAVE_KEY,JSON.stringify(collectPlayerSave()));
+  localStorage.setItem('koy-hayati-player-name',localPlayerName);
+  if(showMessage)accountMessage('Oyunun bu tarayıcıya kaydedildi · '+new Date().toLocaleTimeString('tr-TR'));
+  return true;
+ }catch(error){accountMessage('Kayıt yapılamadı: '+(error.message||error));return false}
 }
-async function loadPlayerFromCloud(){
- if(!cloudClient||!cloudUser)return;
+function loadPlayerLocally(){
  try{
-  const {data,error}=await cloudClient.from('player_saves').select('save_data').eq('user_id',cloudUser.id).maybeSingle();
-  if(error)throw error;
-  if(data?.save_data){applyPlayerSave(data.save_data);accountMessage('Kaydın yüklendi. Köyüne hoş geldin!')}
-  else{accountMessage('Yeni oyuncu hesabı. İlk bulut kaydın oluşturuluyor…');await savePlayerToCloud()}
- }catch(error){accountMessage('Kayıt yüklenemedi: '+(error.message||error)+'. SQL şemasını Supabase SQL Editor’de çalıştırdığını kontrol et.')}
+  const raw=localStorage.getItem(LOCAL_SAVE_KEY);
+  if(raw){const ok=applyPlayerSave(JSON.parse(raw));if(ok)accountMessage('Hoş geldin '+localPlayerName+'! Son kaydın yüklendi.');else accountMessage('Yeni oyun kaydı hazır.')}
+  else accountMessage('Yeni oyuncu profili hazır. Oyun otomatik kaydedilecek.');
+ }catch(error){accountMessage('Eski kayıt okunamadı: '+(error.message||error))}
+ document.getElementById('localPlayerName').value=localPlayerName;
 }
-async function initPlayerAccounts(){
- const url=window.SUPABASE_URL,key=window.SUPABASE_ANON_KEY;
- if(!url||!key||url.includes('_BURAYA')||key.includes('_BURAYA')){
-  accountMessage('Supabase bağlantısı henüz ayarlanmadı. supabase-config.js dosyasına proje URL ve anon key girilince hesaplar açılacak.');
-  return;
- }
- try{
-  const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2');
-  cloudClient=createClient(url,key);
-  const {data,error}=await cloudClient.auth.getSession();if(error)throw error;
-  if(data.session){cloudUser=data.session.user;accountMessage('Giriş yapıldı: '+cloudUser.email);await loadPlayerFromCloud()}
-  else accountMessage('Giriş yap veya yeni hesap oluştur. E-posta doğrulaması istenebilir.');
-  cloudClient.auth.onAuthStateChange(async(_event,session)=>{
-   cloudUser=session?.user||null;
-   if(cloudUser){accountMessage('Giriş yapıldı: '+cloudUser.email);await loadPlayerFromCloud()}
-   else accountMessage('Oturum kapalı. Misafir oynayabilirsin; bulut kaydı için giriş yap.');
-  });
- }catch(error){accountMessage('Hesap servisi başlatılamadı: '+(error.message||error))}
-}
-document.getElementById('accountLogin').onclick=async()=>{
- if(!cloudClient){accountMessage('Önce Supabase bağlantısını supabase-config.js dosyasına eklemelisin.');return}
- const email=document.getElementById('accountEmail').value.trim(),password=document.getElementById('accountPassword').value;
- const {data,error}=await cloudClient.auth.signInWithPassword({email,password});
- if(error)accountMessage(error.message);else{cloudUser=data.user;accountMessage('Giriş başarılı. Kaydın yükleniyor…');await loadPlayerFromCloud()}
+document.getElementById('localNameSave').onclick=()=>{
+ const name=document.getElementById('localPlayerName').value.trim();
+ if(!name){accountMessage('Bir oyuncu adı yaz.');return}
+ localPlayerName=name.slice(0,24);localStorage.setItem('koy-hayati-player-name',localPlayerName);
+ savePlayerLocally(true);accountMessage('Oyuncu adın kaydedildi: '+localPlayerName);
 };
-document.getElementById('accountSignup').onclick=async()=>{
- if(!cloudClient){accountMessage('Önce Supabase bağlantısını supabase-config.js dosyasına eklemelisin.');return}
- const email=document.getElementById('accountEmail').value.trim(),password=document.getElementById('accountPassword').value;
- if(password.length<6){accountMessage('Şifre en az 6 karakter olmalı.');return}
- const {data,error}=await cloudClient.auth.signUp({email,password});
- if(error)accountMessage(error.message);else if(data.session){cloudUser=data.user;accountMessage('Hesap oluşturuldu. Kaydın hazırlanıyor…');await loadPlayerFromCloud()}else accountMessage('Hesap oluşturuldu. E-postana gelen doğrulama bağlantısına tıkla, sonra giriş yap.')
+document.getElementById('localSaveNow').onclick=()=>savePlayerLocally(true);
+document.getElementById('localExport').onclick=()=>{
+ savePlayerLocally();
+ const blob=new Blob([JSON.stringify(collectPlayerSave(),null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='koy-hayati-kaydim.json';a.click();URL.revokeObjectURL(url);
+ accountMessage('Kayıt dosyan indirildi. Başka cihazda bu dosyayı içe aktarabilirsin.');
 };
-document.getElementById('accountSave').onclick=savePlayerToCloud;
-document.getElementById('accountLogout').onclick=async()=>{if(cloudClient){await savePlayerToCloud();await cloudClient.auth.signOut();cloudUser=null;accountMessage('Çıkış yapıldı.')}};
-accountButton.onclick=()=>{accountPanel.style.display='grid';if(document.pointerLockElement)document.exitPointerLock()};
-document.getElementById('accountClose').onclick=()=>accountPanel.style.display='none';
-document.getElementById('accountGuest').onclick=()=>{accountPanel.style.display='none';showToast(cloudUser?'Bulut hesabın bağlı':'Misafir modundasın · Hesapla giriş yapınca ilerlemen buluta kaydedilir')};
-setInterval(()=>{if(cloudUser)savePlayerToCloud()},15000);
-addEventListener('beforeunload',()=>{if(cloudUser)savePlayerToCloud()});
-initPlayerAccounts();
-/* ===== BULUT KAYDI SONU ===== */
+document.getElementById('localImport').onchange=async(event)=>{
+ const file=event.target.files?.[0];if(!file)return;
+ try{const data=JSON.parse(await file.text());if(!applyPlayerSave(data))throw new Error('Dosya oyun kaydı biçiminde değil.');
+  savePlayerLocally();document.getElementById('localPlayerName').value=localPlayerName;
+  accountMessage('Kayıt içe aktarıldı. Oyun yeniden yüklendiğinde de korunacak.');
+ }catch(error){accountMessage('Dosya aktarılamadı: '+(error.message||error))}
+ event.target.value='';
+};
+accountButton.onclick=()=>{accountPanel.style.display='grid';document.getElementById('localPlayerName').value=localPlayerName;if(document.pointerLockElement)document.exitPointerLock()};
+document.getElementById('accountClose').onclick=()=>{accountPanel.style.display='none';savePlayerLocally()};
+loadPlayerLocally();
+setInterval(()=>savePlayerLocally(),5000);
+addEventListener('beforeunload',()=>savePlayerLocally());
+/* ===== YEREL KAYIT SONU ===== */
 
 renderer.render(scene,camera)}animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
